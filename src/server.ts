@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
+import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
 import { connectDB } from './config/db.js';
 import { notFoundHandler } from './middleware/notFoundHandler.js';
@@ -13,6 +14,7 @@ import dashboardRouter from './routes/dashboard.js';
 import insightsRouter from './routes/insights.js';
 import versionsRouter from './routes/versions.js';
 import historyRouter from './routes/history.js';
+import { generateOpenApiDocument } from './openapi.js';
 
 export const app = express();
 
@@ -36,6 +38,8 @@ app.use(async (_req, _res, next) => {
   next();
 });
 
+const openApiDocument = generateOpenApiDocument();
+app.use('/api/api-docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/resumes', resumeRouter);
