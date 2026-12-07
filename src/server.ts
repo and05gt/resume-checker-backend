@@ -38,8 +38,21 @@ app.use(async (_req, _res, next) => {
   next();
 });
 
+const SWAGGER_CDN_BASE =
+  'https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14';
 const openApiDocument = generateOpenApiDocument();
-app.use('/api/api-docs', swaggerUi.serve, swaggerUi.setup(openApiDocument));
+app.use(
+  '/api/api-docs',
+  swaggerUi.serve,
+  swaggerUi.setup(openApiDocument, {
+    customCssUrl: `${SWAGGER_CDN_BASE}/swagger-ui.min.css`,
+    customJs: [
+      `${SWAGGER_CDN_BASE}/swagger-ui-bundle.min.js`,
+      `${SWAGGER_CDN_BASE}/swagger-ui-standalone-preset.min.js`,
+    ],
+  })
+);
+
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/resumes', resumeRouter);
