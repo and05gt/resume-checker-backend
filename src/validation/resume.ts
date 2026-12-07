@@ -2,6 +2,16 @@ import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
 import { registry } from '../openapi.js';
 
+export const createResumeSchema = registry.register(
+  'CreateResume',
+  z.object({
+    file: z
+      .custom<Express.Multer.File>()
+      .openapi({ type: 'string', format: 'binary' }),
+    title: z.string().optional(),
+  })
+);
+
 export const resumeSchema = registry.register(
   'Resume',
   z.object({
@@ -152,3 +162,179 @@ export const diffQuery = registry.register(
     mode: z.enum(['words', 'lines']).optional(),
   })
 );
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/resumes',
+  tags: ['Resumes'],
+  summary: 'Upload PDF and create resume',
+  security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+  request: {
+    body: {
+      required: true,
+      content: {
+        'multipart/form-data': { schema: createResumeSchema },
+      },
+    },
+  },
+  responses: {
+    201: { description: 'Resume and version V1 created successfully' },
+    400: { description: 'No file uploaded' },
+    401: { description: 'Authentication required' },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/resumes',
+  tags: ['Resumes'],
+  summary: 'Get all resumes',
+  security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+  responses: {
+    200: { description: 'Resumes retrieved successfully' },
+    401: { description: 'Authentication required' },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/resumes/{id}',
+  tags: ['Resumes'],
+  summary: 'Get resume by ID',
+  security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+  request: {
+    params: idParam,
+  },
+  responses: {
+    200: { description: 'Resume retrieved successfully' },
+    401: { description: 'Authentication required' },
+    404: { description: 'Resume not found' },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/resumes/{id}/versions/{versionId}',
+  tags: ['Resumes'],
+  summary: 'Get version resume',
+  security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+  request: {
+    params: versionIdParam,
+  },
+  responses: {
+    200: { description: 'Version resume retrieved successfully' },
+    401: { description: 'Authentication required' },
+    404: { description: 'Version resume not found' },
+  },
+});
+
+registry.registerPath({
+  method: 'delete',
+  path: '/api/resumes/{id}',
+  tags: ['Resumes'],
+  summary: 'Delete resume',
+  security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+  request: {
+    params: idParam,
+  },
+  responses: {
+    200: { description: 'Resume deleted successfully' },
+    401: { description: 'Authentication required' },
+    404: { description: 'Resume not found' },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/resumes/{id}/analyze',
+  tags: ['Resumes'],
+  summary: 'Analyze resume',
+  security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+  request: {
+    params: idParam,
+    body: {
+      content: {
+        'application/json': { schema: analyzeBody },
+      },
+    },
+  },
+  responses: {
+    200: { description: 'Resume analyzed successfully' },
+    401: { description: 'Authentication required' },
+    404: { description: 'Resume not found' },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/resumes/{id}/analyses',
+  tags: ['Resumes'],
+  summary: 'Get analyses',
+  security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+  request: {
+    params: idParam,
+  },
+  responses: {
+    200: { description: 'Analyses retrieved successfully' },
+    401: { description: 'Authentication required' },
+    404: { description: 'Analyses not found' },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/resumes/{id}/versions/{versionId}/analysis',
+  tags: ['Resumes'],
+  summary: 'Get analysis version',
+  security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+  request: {
+    params: versionIdParam,
+  },
+  responses: {
+    200: { description: 'Analysis version retrieved successfully' },
+    401: { description: 'Authentication required' },
+    404: { description: 'Analyses not found' },
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: '/api/resumes/{id}/rewrite',
+  tags: ['Resumes'],
+  summary: 'Rewrite resume',
+  security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+  request: {
+    params: idParam,
+    body: {
+      content: {
+        'application/json': { schema: rewriteBody },
+      },
+    },
+  },
+  responses: {
+    200: { description: 'Resume rewritten successfully' },
+    400: { description: 'No rewrites selected to apply' },
+    401: { description: 'Authentication required' },
+    404: { description: 'Analysis not found' },
+  },
+});
+
+registry.registerPath({
+  method: 'get',
+  path: '/api/resumes/{id}/diff',
+  tags: ['Resumes'],
+  summary: 'Diff resume',
+  security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+  request: {
+    params: idParam,
+    query: diffQuery,
+  },
+  responses: {
+    200: { description: 'Diff resume retrieved successfully' },
+    400: {
+      description: 'Query parameters "from" and "to" version IDs are required',
+    },
+    401: { description: 'Authentication required' },
+    404: { description: 'Resume not found' },
+  },
+});
